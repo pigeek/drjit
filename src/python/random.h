@@ -4,7 +4,9 @@
 #include "common.h"
 #include "base.h"
 
-template <typename Guide>
+/// Bind the random number generators. Backends that only support single precision
+/// disable the half and double precision variants.
+template <typename Guide, bool AllPrecisions = true>
 void bind_rng(nb::module_ &m) {
     using UInt64 = dr::uint64_array_t<Guide>;
     using UInt32 = dr::uint32_array_t<Guide>;
@@ -93,16 +95,6 @@ void bind_rng(nb::module_ &m) {
                  auto &&fn = self.attr(key);
                  return !mask.is(Py_True) ? fn(mask) : fn();
              }, "dtype"_a, "mask"_a = true, doc_PCG32_prev_float)
-        .def("next_float16",
-             nb::overload_cast<>(&PCG32::next_float16),
-             doc_PCG32_next_float16)
-        .def("prev_float16",
-             nb::overload_cast<>(&PCG32::prev_float16),
-             doc_PCG32_prev_float16)
-        .def("next_float16",
-             nb::overload_cast<const Mask &>(&PCG32::next_float16))
-        .def("prev_float16",
-             nb::overload_cast<const Mask &>(&PCG32::prev_float16))
         .def("next_float32",
              nb::overload_cast<>(&PCG32::next_float32),
              doc_PCG32_next_float32)
@@ -113,16 +105,6 @@ void bind_rng(nb::module_ &m) {
              nb::overload_cast<const Mask &>(&PCG32::next_float32))
         .def("prev_float32",
              nb::overload_cast<const Mask &>(&PCG32::prev_float32))
-        .def("next_float64",
-             nb::overload_cast<>(&PCG32::next_float64),
-             doc_PCG32_next_float64)
-        .def("prev_float64",
-             nb::overload_cast<>(&PCG32::prev_float64),
-             doc_PCG32_prev_float64)
-        .def("next_float64",
-             nb::overload_cast<const Mask &>(&PCG32::next_float64))
-        .def("prev_float64",
-             nb::overload_cast<const Mask &>(&PCG32::prev_float64))
         .def("next_float_normal",
              [](nb::handle self, nb::type_object dtype, nb::handle mask) {
                  const char *key = nullptr;
@@ -169,16 +151,6 @@ void bind_rng(nb::module_ &m) {
                  auto &&fn = self.attr(key);
                  return !mask.is(Py_True) ? fn(mask) : fn();
              }, "dtype"_a, "mask"_a = true, doc_PCG32_prev_float_normal)
-        .def("next_float16_normal",
-             nb::overload_cast<>(&PCG32::next_float16_normal),
-             doc_PCG32_next_float16_normal)
-        .def("prev_float16_normal",
-             nb::overload_cast<>(&PCG32::prev_float16_normal),
-             doc_PCG32_prev_float16_normal)
-        .def("next_float16_normal",
-             nb::overload_cast<const Mask &>(&PCG32::next_float16))
-        .def("prev_float16_normal",
-             nb::overload_cast<const Mask &>(&PCG32::prev_float16))
         .def("next_float32_normal",
              nb::overload_cast<>(&PCG32::next_float32_normal),
              doc_PCG32_next_float32_normal)
@@ -189,16 +161,6 @@ void bind_rng(nb::module_ &m) {
              nb::overload_cast<const Mask &>(&PCG32::next_float32))
         .def("prev_float32_normal",
              nb::overload_cast<const Mask &>(&PCG32::prev_float32))
-        .def("next_float64_normal",
-             nb::overload_cast<>(&PCG32::next_float64_normal),
-             doc_PCG32_next_float64_normal)
-        .def("prev_float64_normal",
-             nb::overload_cast<>(&PCG32::prev_float64_normal),
-             doc_PCG32_prev_float64_normal)
-        .def("next_float64_normal",
-             nb::overload_cast<const Mask &>(&PCG32::next_float64_normal))
-        .def("prev_float64_normal",
-             nb::overload_cast<const Mask &>(&PCG32::prev_float64_normal))
         .def("__add__", [](const PCG32 &a, const Int64 &x) -> PCG32 { return a + x; }, nb::is_operator(), doc_PCG32_add)
         .def("__iadd__", [](PCG32 *a, const Int64 &x) -> PCG32* { *a += x; return a; }, nb::is_operator(), doc_PCG32_iadd)
         .def("__sub__", [](const PCG32 &a, const Int64 &x) -> PCG32 { return a - x; }, nb::is_operator(), doc_PCG32_sub)
@@ -206,6 +168,50 @@ void bind_rng(nb::module_ &m) {
         .def("__sub__", [](const PCG32 &a, const PCG32 &b) -> Int64 { return a - b; }, nb::is_operator())
         .def_rw("state", &PCG32::state, doc_PCG32_state)
         .def_rw("inc", &PCG32::inc, doc_PCG32_inc);
+
+    if constexpr (AllPrecisions) {
+        pcg32
+            .def("next_float16",
+                 nb::overload_cast<>(&PCG32::next_float16),
+                 doc_PCG32_next_float16)
+            .def("prev_float16",
+                 nb::overload_cast<>(&PCG32::prev_float16),
+                 doc_PCG32_prev_float16)
+            .def("next_float16",
+                 nb::overload_cast<const Mask &>(&PCG32::next_float16))
+            .def("prev_float16",
+                 nb::overload_cast<const Mask &>(&PCG32::prev_float16))
+            .def("next_float64",
+                 nb::overload_cast<>(&PCG32::next_float64),
+                 doc_PCG32_next_float64)
+            .def("prev_float64",
+                 nb::overload_cast<>(&PCG32::prev_float64),
+                 doc_PCG32_prev_float64)
+            .def("next_float64",
+                 nb::overload_cast<const Mask &>(&PCG32::next_float64))
+            .def("prev_float64",
+                 nb::overload_cast<const Mask &>(&PCG32::prev_float64))
+            .def("next_float16_normal",
+                 nb::overload_cast<>(&PCG32::next_float16_normal),
+                 doc_PCG32_next_float16_normal)
+            .def("prev_float16_normal",
+                 nb::overload_cast<>(&PCG32::prev_float16_normal),
+                 doc_PCG32_prev_float16_normal)
+            .def("next_float16_normal",
+                 nb::overload_cast<const Mask &>(&PCG32::next_float16))
+            .def("prev_float16_normal",
+                 nb::overload_cast<const Mask &>(&PCG32::prev_float16))
+            .def("next_float64_normal",
+                 nb::overload_cast<>(&PCG32::next_float64_normal),
+                 doc_PCG32_next_float64_normal)
+            .def("prev_float64_normal",
+                 nb::overload_cast<>(&PCG32::prev_float64_normal),
+                 doc_PCG32_prev_float64_normal)
+            .def("next_float64_normal",
+                 nb::overload_cast<const Mask &>(&PCG32::next_float64_normal))
+            .def("prev_float64_normal",
+                 nb::overload_cast<const Mask &>(&PCG32::prev_float64_normal));
+    }
 
     nb::handle u64;
     if constexpr (dr::is_array_v<UInt64>)
@@ -229,19 +235,23 @@ void bind_rng(nb::module_ &m) {
              doc_Philox4x32_next_uint32x4)
         .def("next_uint64x2", &Philox4x32::next_uint64x2, "mask"_a = true,
              doc_Philox4x32_next_uint64x2)
-        .def("next_float16x4", &Philox4x32::next_float16x4, "mask"_a = true,
-             doc_Philox4x32_next_float16x4)
         .def("next_float32x4", &Philox4x32::next_float32x4, "mask"_a = true,
              doc_Philox4x32_next_float32x4)
-        .def("next_float64x2", &Philox4x32::next_float64x2, "mask"_a = true,
-             doc_Philox4x32_next_float64x2)
-        .def("next_float16x4_normal", &Philox4x32::next_float16x4_normal, "mask"_a = true,
-             doc_Philox4x32_next_float16x4_normal)
         .def("next_float32x4_normal", &Philox4x32::next_float32x4_normal, "mask"_a = true,
              doc_Philox4x32_next_float32x4_normal)
-        .def("next_float64x2_normal", &Philox4x32::next_float64x2_normal, "mask"_a = true,
-             doc_Philox4x32_next_float64x2_normal)
         .def_rw("seed", &Philox4x32::seed)
         .def_rw("counter", &Philox4x32::counter)
         .def_rw("iterations", &Philox4x32::iterations);
+
+    if constexpr (AllPrecisions) {
+        philox
+            .def("next_float16x4", &Philox4x32::next_float16x4, "mask"_a = true,
+                 doc_Philox4x32_next_float16x4)
+            .def("next_float64x2", &Philox4x32::next_float64x2, "mask"_a = true,
+                 doc_Philox4x32_next_float64x2)
+            .def("next_float16x4_normal", &Philox4x32::next_float16x4_normal, "mask"_a = true,
+                 doc_Philox4x32_next_float16x4_normal)
+            .def("next_float64x2_normal", &Philox4x32::next_float64x2_normal, "mask"_a = true,
+                 doc_Philox4x32_next_float64x2_normal);
+    }
 }

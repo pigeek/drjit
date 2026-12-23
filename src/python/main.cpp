@@ -21,6 +21,7 @@
 #include "llvm.h"
 #include "cuda.h"
 #include "metal.h"
+#include "webgpu.h"
 #include "reduce.h"
 #include "eval.h"
 #include "freeze.h"
@@ -87,6 +88,14 @@ NB_MODULE(_drjit_ext, m_) {
     nb::module_ metal    = nb::module_::import_("drjit.metal"),
                 metal_ad = nb::module_::import_("drjit.metal.ad");
 #endif
+
+#if defined(DRJIT_ENABLE_WEBGPU)
+    backends |= 1u << (uint32_t) JitBackend::WebGPU;
+
+    nb::module_ webgpu    = nb::module_::import_("drjit.webgpu"),
+                webgpu_ad = nb::module_::import_("drjit.webgpu.ad");
+#endif
+
     nb::module_ detail = m.attr("detail"),
                 scalar = nb::module_::import_("drjit.scalar");
 
@@ -96,7 +105,8 @@ NB_MODULE(_drjit_ext, m_) {
         .value("Invalid", JitBackend::None, doc_JitBackend_Invalid)
         .value("CUDA", JitBackend::CUDA, doc_JitBackend_CUDA)
         .value("LLVM", JitBackend::LLVM, doc_JitBackend_LLVM)
-        .value("Metal", JitBackend::Metal, doc_JitBackend_Metal);
+        .value("Metal", JitBackend::Metal, doc_JitBackend_Metal)
+        .value("WebGPU", JitBackend::WebGPU, doc_JitBackend_WebGPU);
 
     nb::enum_<JitFlag>(m, "JitFlag", doc_JitFlag, nb::is_arithmetic())
         .value("Debug", JitFlag::Debug, doc_JitFlag_Debug)
@@ -297,6 +307,11 @@ NB_MODULE(_drjit_ext, m_) {
     export_metal_ad(metal_ad);
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+    export_webgpu(webgpu);
+    export_webgpu_ad(webgpu_ad);
+#endif
+
     /// Automatic backend selection
     auto set_backend = [](JitBackend backend) {
         const char *key = nullptr;
@@ -308,6 +323,7 @@ NB_MODULE(_drjit_ext, m_) {
             case JitBackend::CUDA: key = "cuda"; break;
             case JitBackend::LLVM: key = "llvm"; break;
             case JitBackend::Metal: key = "metal"; break;
+            case JitBackend::WebGPU: key = "webgpu"; break;
             default: nb::raise("Unknown backend");
         }
 
@@ -333,13 +349,15 @@ NB_MODULE(_drjit_ext, m_) {
                   backend = JitBackend::LLVM;
               else if (strcmp(name, "metal") == 0)
                   backend = JitBackend::Metal;
+              else if (strcmp(name, "webgpu") == 0)
+                  backend = JitBackend::WebGPU;
               else if (strcmp(name, "scalar") == 0)
                   backend = JitBackend::None;
               else
-                  nb::raise("set_backend(): argument must equal 'cuda', 'llvm', 'metal', or 'scalar'!");
+                  nb::raise("set_backend(): argument must equal 'cuda', 'llvm', 'metal', 'webgpu', or 'scalar'!");
               set_backend(backend);
           },
-          nb::sig("def set_backend(arg: Literal['cuda', 'llvm', 'metal', 'scalar'], /)"), doc_set_backend);
+          nb::sig("def set_backend(arg: Literal['cuda', 'llvm', 'metal', 'webgpu', 'scalar'], /)"), doc_set_backend);
 
     m.def("set_backend", set_backend);
 

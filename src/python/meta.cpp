@@ -57,6 +57,8 @@ dr::string meta_str(ArrayMeta m) {
             result += "  backend=llvm,\n";
         else if (m.backend == (uint16_t) JitBackend::Metal)
             result += "  backend=metal,\n";
+        else if (m.backend == (uint16_t) JitBackend::WebGPU)
+            result += "  backend=webgpu,\n";
         else
             result += "  backend=invalid,\n";
 
@@ -500,6 +502,7 @@ nb::handle meta_get_module(ArrayMeta meta) noexcept {
         case JitBackend::CUDA:  index = 1; break;
         case JitBackend::LLVM:  index = 3; break;
         case JitBackend::Metal: index = 5; break;
+        case JitBackend::WebGPU: index = 7; break;
         default: break;
     }
     if ((JitBackend) meta.backend != JitBackend::None)

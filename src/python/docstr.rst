@@ -4630,6 +4630,10 @@
 
     Dr.Jit backend targeting Apple Silicon GPUs using Metal Shading Language (MSL).
 
+.. topic:: JitBackend_WebGPU
+
+    Dr.Jit backend targeting GPUs via WebGPU, including from within web browsers.
+
 .. topic:: VarType
 
     List of possible scalar array types (not all of them are supported).

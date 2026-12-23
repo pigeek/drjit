@@ -117,6 +117,14 @@ void export_resample(nb::module_ &) {
               (dr::MetalArray<float>(Resampler::*)(const dr::MetalArray<float> &, uint32_t) const) &Resampler::resample_bwd,
               "target"_a.noconvert(), "stride"_a)
 #endif
+#if defined(DRJIT_ENABLE_WEBGPU)
+         .def("resample_fwd",
+              (dr::WebGPUArray<float>(Resampler::*)(const dr::WebGPUArray<float> &, uint32_t) const) &Resampler::resample_fwd,
+              "source"_a.noconvert(), "stride"_a)
+         .def("resample_bwd",
+              (dr::WebGPUArray<float>(Resampler::*)(const dr::WebGPUArray<float> &, uint32_t) const) &Resampler::resample_bwd,
+              "target"_a.noconvert(), "stride"_a)
+#endif
          .def("resample_fwd",
               (dr::DynamicArray<dr::half>(Resampler::*)(const dr::DynamicArray<dr::half> &, uint32_t) const) &Resampler::resample_fwd,
               "source"_a.noconvert(), "stride"_a)

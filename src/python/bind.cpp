@@ -182,8 +182,8 @@ nb::object bind(const ArrayBinding &b) {
     d.flags |= (uint32_t) nb::detail::type_flags::pooled;
     d.pool_capacity = 128;
 
-    d.align = b.talign;
-    d.size = b.tsize_rel * b.talign;
+    d.align = (uint32_t) b.align();
+    d.size = b.tsize_rel * d.align;
     d.name = name.c_str();
     d.type = b.array_type;
     d.supplement_size = sizeof(ArraySupplement);
