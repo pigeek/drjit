@@ -840,4 +840,9 @@ template DRJIT_EXTRA_EXPORT MetalArray<half> Resampler::resample_bwd(const Metal
 template DRJIT_EXTRA_EXPORT MetalArray<float> Resampler::resample_bwd(const MetalArray<float> &, uint32_t) const;
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+template DRJIT_EXTRA_EXPORT WebGPUArray<float> Resampler::resample_fwd(const WebGPUArray<float> &, uint32_t) const;
+template DRJIT_EXTRA_EXPORT WebGPUArray<float> Resampler::resample_bwd(const WebGPUArray<float> &, uint32_t) const;
+#endif
+
 NAMESPACE_END(drjit)

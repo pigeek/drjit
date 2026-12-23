@@ -73,6 +73,7 @@ drjit/config.py
 /drjit/llvm
 /drjit/cuda
 /drjit/metal
+/drjit/webgpu
 /drjit/auto
 
 # Documentation

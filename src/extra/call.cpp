@@ -316,7 +316,123 @@ static void ad_call_symbolic(JitBackend backend, const char *variant,
     jit_new_scope(backend);
 }
 
-// Strategy 3: group the arguments and evaluate a kernel per callable
+#if defined(DRJIT_ENABLE_WEBGPU)
+// Strategy 3: like strategy 2, but for WebGPU, whose shading language has
+// no function pointers. Trace one conditional per callable into the caller.
+static void ad_call_inline(JitBackend backend, const char *variant,
+                           const char *domain, const char *name, size_t size,
+                           uint32_t index, uint32_t mask_,
+                           size_t callable_count, const vector<uint64_t> &args,
+                           vector<uint64_t> &rv, vector<bool> &rv_ad,
+                           ad_call_func func, void *payload,
+                           dr::vector<uint32_t> &implicit_in, bool ad) {
+    JitVar mask;
+    if (mask_)
+        mask = JitVar::borrow(mask_);
+    else
+        mask = JitVar::steal(jit_var_bool(backend, true));
+    mask = JitVar::steal(jit_var_call_inline_mask(
+        name, index, mask.index(), (uint32_t) size, (uint32_t) callable_count));
+
+    bool symbolic = jit_flag(JitFlag::SymbolicScope);
+
+    {
+        // See ad_call_symbolic() regarding the order of these guards
+        scoped_isolation_guard guard_1(1);
+
+        scoped_record guard_2(backend, name, true);
+        // Recording may fail due to recursion depth
+        if (!guard_2.is_valid())
+            return;
+
+        // Wrap input arguments to clearly expose them as inputs of the vcall
+        index64_vector args2;
+        args2.reserve(args.size());
+        for (uint64_t arg : args) {
+            JitVar wrapped = JitVar::steal(jit_var_call_input((uint32_t) arg));
+            if (arg >> 32)
+                args2.push_back_steal(ad_var_new(wrapped.index()));
+            else
+                args2.push_back_borrow(wrapped.index());
+        }
+
+        vector<uint64_t> rv2;
+        vector<uint32_t> state;
+
+        for (size_t i = 0; i < callable_count; ++i) {
+            uint32_t id = (uint32_t) i + 1;
+            void *ptr = (void *) (uintptr_t) i;
+            if (domain) {
+                ptr = jit_registry_ptr(variant, domain, id);
+                if (!ptr)
+                    continue;
+            }
+
+            JitVar self = JitVar::steal(jit_var_u32(backend, id)),
+                   match = JitVar::steal(jit_var_eq(index, self.index())),
+                   active = JitVar::steal(jit_var_and(match.index(), mask.index()));
+            active = JitVar::steal(jit_var_resize(active.index(), size));
+            JitVar inactive = JitVar::steal(jit_var_not(active.index())),
+                   cond = JitVar::steal(jit_var_cond_start(
+                       name, symbolic, active.index(), inactive.index()));
+
+            // True branch: the function return values
+            rv2.clear();
+            {
+                scoped_set_mask set_mask(backend, jit_var_bool(backend, true));
+                scoped_set_self set_self(backend, id, self.index());
+                func(payload, ptr, args2, rv2);
+                for (uint64_t index2 : rv2)
+                    ad_var_check_implicit(index2);
+            }
+
+            state.resize(rv2.size());
+            index32_vector wrapped;
+            for (size_t j = 0; j < rv2.size(); ++j) {
+                state[j] = (uint32_t) rv2[j];
+                if (jit_var_size(state[j]) != 1)
+                    jit_raise("ad_call(): callable %zu returned a non-symbolic array "
+                              "of size %zu. Pass such arrays as arguments, or gather "
+                              "from them.", i, jit_var_size(state[j]));
+                if (!jit_flag(JitFlag::OptimizeCalls)) {
+                    // Prevent the propagation of literals out of the call
+                    state[j] = jit_var_call_input(state[j]);
+                    wrapped.push_back_steal(state[j]);
+                }
+            }
+            JitVar cond_t = JitVar::steal(
+                jit_var_cond_append(cond.index(), state.data(), state.size()));
+
+            // False branch: the results so far. They are initialized to zero
+            // when this function processes the first callable.
+            ad_call_check_rv(backend, size, i, rv, rv2);
+            for (size_t j = 0; j < rv.size(); ++j)
+                state[j] = (uint32_t) rv[j];
+            JitVar cond_f = JitVar::steal(
+                jit_var_cond_append(cond.index(), state.data(), state.size()));
+
+            jit_var_cond_end(cond.index(), state.data());
+
+            rv_ad.resize(rv.size(), false);
+            for (size_t j = 0; j < rv.size(); ++j) {
+                rv_ad[j] |= (rv2[j] >> 32) != 0;
+                ad_var_dec_ref(rv[j]);
+                rv[j] = state[j];
+            }
+        }
+
+        guard_2.disarm();
+        guard_1.disarm();
+
+        if (ad)
+            ad_copy_implicit_deps(implicit_in, true);
+    }
+
+    jit_new_scope(backend);
+}
+#endif
+
+// Strategy 4: group the arguments and evaluate a kernel per callable
 static void ad_call_reduce(JitBackend backend, const char *variant,
                            const char *domain, const char *name,
                            size_t size, uint32_t index_, uint32_t mask_,
@@ -836,6 +952,12 @@ bool ad_call(JitBackend backend, const char *variant, const char *domain,
             ad_call_getter(backend, variant, domain, name, size, index, mask,
                            callable_count, args, rv, rv_ad, func, payload,
                            implicit_in, ad);
+#if defined(DRJIT_ENABLE_WEBGPU)
+        } else if (symbolic && backend == JitBackend::WebGPU) {
+            ad_call_inline(backend, variant, domain, name, size, index, mask,
+                           callable_count, args, rv, rv_ad, func, payload,
+                           implicit_in, ad);
+#endif
         } else if (symbolic) {
             ad_call_symbolic(backend, variant, domain, name, size, index, mask,
                              callable_count, args, rv, rv_ad, func, payload,

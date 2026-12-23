@@ -46,6 +46,7 @@ public API.
    bench
    cpp
    textures
+   webgpu
    coop_vec
    nn
    freeze

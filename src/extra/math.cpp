@@ -28,7 +28,8 @@ using Float64 = GenericArray<double>;
 
 /// Is the given backend a GPU backend with hardware transcendentals?
 static bool is_gpu(JitBackend backend) {
-    return backend == JitBackend::CUDA || backend == JitBackend::Metal;
+    return backend == JitBackend::CUDA || backend == JitBackend::Metal ||
+           backend == JitBackend::WebGPU;
 }
 
 #define DEFINE_MATH_OP(name)                                                   \
@@ -165,7 +166,8 @@ DRJIT_EXTRA_EXPORT uint32_t jit_var_log(uint32_t i0) {
             return dr::log<Float16, false>(Float16::borrow(i0)).release();
 
         case VarType::Float32:
-            if (is_gpu(info.backend))
+            // Preserve precision around one for complex logarithms.
+            if (is_gpu(info.backend) && info.backend != JitBackend::WebGPU)
                 return (Float32::steal(jit_var_log2_intrinsic(i0)) *
                         dr::LogTwo<float>).release();
             return dr::log<Float32, false>(Float32::borrow(i0)).release();
@@ -200,6 +202,19 @@ DRJIT_EXTRA_EXPORT uint32_t jit_var_log2(uint32_t i0) {
     }
 }
 
+// Some WebGPU drivers lose precision near zeros of sin and cos. Use the
+// existing Dr.Jit approximation within its documented range. Keep larger
+// arguments out of its integer range reduction and use WGSL for those lanes.
+template <bool Sin> static uint32_t webgpu_trig(uint32_t i0) {
+    Float32 x = Float32::borrow(i0);
+    auto small = dr::abs(x) < 8192.f;
+    Float32 a = dr::select(small, x, 0.f);
+    Float32 approx = Sin ? dr::sin<Float32, false>(a) : dr::cos<Float32, false>(a);
+    Float32 native = Float32::steal(Sin ? jit_var_sin_intrinsic(i0)
+                                        : jit_var_cos_intrinsic(i0));
+    return dr::select(small, approx, native).release();
+}
+
 DRJIT_EXTRA_EXPORT uint32_t jit_var_sin(uint32_t i0) {
     VarInfo info = jit_set_backend(i0);
 
@@ -208,6 +223,8 @@ DRJIT_EXTRA_EXPORT uint32_t jit_var_sin(uint32_t i0) {
             return dr::sin<Float16, false>(Float16::borrow(i0)).release();
 
         case VarType::Float32:
+            if (info.backend == JitBackend::WebGPU)
+                return webgpu_trig<true>(i0);
             if (is_gpu(info.backend))
                 return jit_var_sin_intrinsic(i0);
             return dr::sin<Float32, false>(Float32::borrow(i0)).release();
@@ -229,6 +246,8 @@ DRJIT_EXTRA_EXPORT uint32_t jit_var_cos(uint32_t i0) {
             return dr::cos<Float16, false>(Float16::borrow(i0)).release();
 
         case VarType::Float32:
+            if (info.backend == JitBackend::WebGPU)
+                return webgpu_trig<false>(i0);
             if (is_gpu(info.backend))
                 return jit_var_cos_intrinsic(i0);
             return dr::cos<Float32, false>(Float32::borrow(i0)).release();

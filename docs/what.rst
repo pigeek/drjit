@@ -294,6 +294,9 @@ The previously mentioned ``drjit.auto`` and ``drjit.auto.ad`` backends redirect
 to a GPU backend if a compatible device was found (Metal on Apple Silicon, CUDA
 on NVIDIA hardware), otherwise they fall back to the LLVM backend.
 
+An experimental :ref:`WebGPU backend <webgpu>` runs programs within web browsers. It
+needs to be enabled when compiling Dr.Jit.
+
 Other backends may be added in the future.
 
 Wrap-up

@@ -38,6 +38,9 @@ packages named
 - :py:mod:`drjit.llvm`, and
 - :py:mod:`drjit.llvm.ad`.
 
+An experimental :ref:`WebGPU backend <webgpu>` provides the packages
+:py:mod:`drjit.webgpu` and :py:mod:`drjit.webgpu.ad` when enabled at compile time.
+
 (Additional backends are likely to be added in the future.)
 
 Additionally, there is an *automatic backend* that simply redirects to

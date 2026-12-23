@@ -736,6 +736,20 @@ Random number generators
    represent an array of scalars partaking in a parallel computation
    (analogously, 1D arrays are arrays of 1D arrays, etc.).
 
+.. drjit-namespace:: drjit.webgpu
+   :title: WebGPU array namespace (``drjit.webgpu``)
+
+   The WebGPU backend is vectorized, hence types listed as *scalar* actually
+   represent an array of scalars partaking in a parallel computation
+   (analogously, 1D arrays are arrays of 1D arrays, etc.).
+
+.. drjit-namespace:: drjit.webgpu.ad
+   :title: WebGPU array namespace with automatic differentiation (``drjit.webgpu.ad``)
+
+   The WebGPU AD backend is vectorized, hence types listed as *scalar* actually
+   represent an array of scalars partaking in a parallel computation
+   (analogously, 1D arrays are arrays of 1D arrays, etc.).
+
 .. drjit-namespace:: drjit.auto
    :title: Automatic array namespace (``drjit.auto``)
 

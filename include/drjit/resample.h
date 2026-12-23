@@ -252,4 +252,9 @@ extern template DRJIT_EXTRA_EXPORT LLVMArray<float> Resampler::resample_bwd(cons
 extern template DRJIT_EXTRA_EXPORT LLVMArray<double> Resampler::resample_bwd(const LLVMArray<double> &, uint32_t) const;
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+extern template DRJIT_EXTRA_EXPORT WebGPUArray<float> Resampler::resample_fwd(const WebGPUArray<float> &, uint32_t) const;
+extern template DRJIT_EXTRA_EXPORT WebGPUArray<float> Resampler::resample_bwd(const WebGPUArray<float> &, uint32_t) const;
+#endif
+
 NAMESPACE_END(drjit)

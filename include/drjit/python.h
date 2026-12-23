@@ -85,7 +85,7 @@ NAMESPACE_BEGIN(drjit)
  * representation.
  */
 struct ArrayMeta {
-    uint32_t backend       : 2;
+    uint32_t backend       : 3;
     uint32_t type          : 4;
     uint32_t ndim          : 3;
     uint32_t is_vector     : 1;
@@ -97,9 +97,12 @@ struct ArrayMeta {
     uint32_t is_diff       : 1;
     uint32_t is_class      : 1;
     uint32_t is_valid      : 1;
-    uint32_t tsize_rel     : 7; // type size as multiple of 'talign'
-    uint32_t talign        : 7; // type alignment
+    uint32_t tsize_rel     : 7; // type size as multiple of the alignment
+    uint32_t talign        : 3; // 1 + log2(type alignment), 0 for unbound types
     uint8_t shape[4];
+
+    /// Type alignment in bytes
+    size_t align() const { return talign ? (size_t) 1 << (talign - 1) : 0; }
 };
 
 static_assert(sizeof(ArrayMeta) == 8, "Structure packing issue");
@@ -400,7 +403,7 @@ NB_INLINE void bind_init(ArrayBinding &b, nanobind::handle scope = {},
     b.is_class = T::IsClass;
     b.is_valid = 1;
     b.tsize_rel = (uint16_t) RelSize;
-    b.talign = (uint16_t) Align;
+    b.talign = (uint16_t) (1 + drjit::detail::clog2i(Align));
 
     b.scope = scope;
     b.name = name;
