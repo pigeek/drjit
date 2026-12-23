@@ -473,6 +473,22 @@ void export_detail(nb::module_ &m) {
     d.def("traverse_py_cb_rw", &traverse_py_cb_rw_impl);
     d.def("freeze_discard", jit_freeze_discard);
 
+    d.def("repeat",
+          [](nb::handle_t<dr::ArrayBase> value, uint32_t count) -> nb::object {
+              const ArraySupplement &s = supp(value.type());
+              if (s.ndim != 1 || (JitBackend) s.backend == JitBackend::None)
+                  nb::raise("drjit.detail.repeat(): 'value' must be a flat "
+                            "JIT-compiled array.");
+
+              nb::object result = nb::inst_alloc(value.type());
+              uint64_t index = ad_var_repeat(s.index(inst_ptr(value)), count);
+              s.init_index(index, inst_ptr(result));
+              ad_var_dec_ref(index);
+              nb::inst_mark_ready(result);
+              return result;
+          },
+          "value"_a, "count"_a, "Repeat each entry of a flat JIT-compiled array");
+
     d.def("block_mkperm",
           [](nb::handle_t<dr::ArrayBase> values, uint32_t block_size,
              uint32_t bucket_count) -> nb::object {

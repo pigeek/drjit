@@ -2007,6 +2007,31 @@ struct Gather : Special {
     ReduceMode reduce_mode;
 };
 
+/// Edge representing the repetition of each element of the source variable
+struct Repeat : Gather {
+    Repeat(const GenericArray<uint32_t> &offset, const JitMask &mask, uint32_t count)
+        : Gather(offset, mask), count(count) { }
+
+    void backward(ADVariable *source, const ADVariable *target) override {
+        // The last blocks are missing when 'max_size' truncated the output
+        if (target->size != source->size * count) {
+            Gather::backward(source, target);
+            return;
+        }
+
+        // Every element receives the sum of a contiguous block. Compute it
+        // directly instead of performing many atomic updates per element.
+        JitVar grad = target->grad & mask_stack;
+        if (grad.size() != target->size)
+            grad.resize(target->size);
+        source->accum(JitVar::steal(jit_var_block_reduce(
+                          ReduceOp::Add, grad.index(), count, /*symbolic=*/-1)),
+                      source->size);
+    }
+
+    uint32_t count;
+};
+
 /// Edge representing a scatter operation
 struct Scatter : Special {
     Scatter(const GenericArray<uint32_t> &offset, const JitMask &mask,
@@ -3387,10 +3412,9 @@ uint64_t ad_var_repeat(Index index, uint32_t count, size_t max_size) {
         JitVar mask = JitVar::steal(jit_var_literal(info.backend, VarType::Bool, &one_u64, 1, 0));
 
         return ad_var_new("repeat", std::move(result),
-                         SpecialArg(index, new Gather(
+                         SpecialArg(index, new Repeat(
                              GenericArray<uint32_t>::borrow(offset.index()),
-                             JitMask::borrow(mask.index()),
-                             ReduceMode::Auto)));
+                             JitMask::borrow(mask.index()), count)));
     }
 }
 

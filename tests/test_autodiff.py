@@ -2160,3 +2160,37 @@ def test138_relative_grad(t):
     assert dr.allclose(y_replaced, dr.ones_like(y))
     dr.backward(y_replaced)
     assert dr.allclose(dr.grad(x), 2 * x / dr.square(x))
+
+
+@pytest.test_arrays('is_diff,float32,shape=(*)')
+@pytest.mark.parametrize('size', [1, 3])
+def test139_repeat_bwd_block_reduce(t, size, capsys, drjit_verbose):
+    # The derivative of dr.repeat() sums over blocks. It should do so directly
+    # instead of accumulating into the (few) inputs using atomics.
+    count = 1000
+    x = dr.arange(t, size) + 1
+    dr.enable_grad(x)
+    w = t(dr.arange(dr.uint32_array_t(t), size * count) % 7)
+
+    capsys.readouterr()
+    dr.backward(dr.square(dr.repeat(x, count)) * w)
+    dr.eval(x.grad)
+    transcript = capsys.readouterr().out
+    assert transcript.count('jit_block_reduce(') == 1
+    assert transcript.count('jit_var_scatter(') == 0
+
+    ref = [2 * (i + 1) * sum((i * count + j) % 7 for j in range(count))
+           for i in range(size)]
+    assert dr.allclose(x.grad, ref)
+
+
+@pytest.test_arrays('is_diff,float32,shape=(*)')
+def test140_repeat_bwd_broadcast_grad(t):
+    # The gradient of the output may be a scalar that broadcasts
+    x = t(1, 2, 3)
+    dr.enable_grad(x)
+    y = dr.repeat(x, 4)
+    dr.set_grad(y, 2)
+    dr.enqueue(dr.ADMode.Backward, y)
+    dr.traverse(dr.ADMode.Backward)
+    assert dr.all(x.grad == 8)

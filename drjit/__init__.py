@@ -3647,9 +3647,14 @@ def _repeat_leaf(value: 'ArrayBase',
         return value  # identity (e.g., ``repeats == 1``)
 
     out_shape = shape_in[:axis] + (out_size,) + shape_in[axis + 1:]
-    remap: List[Optional[Callable]] = [None] * ndim
-    remap[axis] = remap_fn
-    out = _gather_remap(arr, out_shape, shape_in, remap)
+    if isinstance(repeats, int) and axis == ndim - 1 and out_size > 0 \
+       and is_jit_v(arr):
+        # Contiguous copies, whose derivative is a sum over blocks
+        out = detail.repeat(arr, repeats)
+    else:
+        remap: List[Optional[Callable]] = [None] * ndim
+        remap[axis] = remap_fn
+        out = _gather_remap(arr, out_shape, shape_in, remap)
     return type(value)(out, out_shape) if is_tensor else out
 
 
