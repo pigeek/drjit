@@ -1694,3 +1694,25 @@ def test45_packet_scatter_fallback_merges(t, psize, packet_ops):
 
     assert scatter(prior=False) == 1
     assert scatter(prior=True) == 2
+
+
+@pytest.test_arrays('float32,jit,shape=(*)', 'uint32,jit,shape=(*)')
+@pytest.mark.parametrize("masked", [True, False])
+def test46_scatter_exch_cas_unchanged(t, masked):
+    # Both functions return the entries at 'index', also when they cannot
+    # change the target
+    index = dr.uint32_array_t(t)(1, 3)
+    active = dr.mask_t(t)(not masked)
+    expected = [0, 0] if masked else [4, 4]
+
+    target = dr.full(t, 4, 5)
+    old = dr.scatter_exch(target, t(4), index, active)
+    assert dr.all(old == expected) and len(old) == 2
+    assert dr.all(target == 4)
+
+    target = dr.full(t, 4, 5)
+    old, success = dr.scatter_cas(target, t(4), t(4), index, active)
+    dr.eval(old, success)
+    assert dr.all(old == expected) and len(old) == 2
+    assert dr.all(success != masked) and len(success) == 2
+    assert dr.all(target == 4)
