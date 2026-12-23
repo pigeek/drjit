@@ -1041,8 +1041,9 @@ def test32_packet_ravel_unravel(t, capsys, drjit_verbose):
     dr.eval(q3)
     assert dr.all(q == q3, axis=None)
     transcript = capsys.readouterr().out
-    assert transcript.count('jit_var_gather_packet') != 0
-    assert transcript.count('jit_var_scatter_packet') != 0
+    if dr.backend_v(t) != dr.JitBackend.WebGPU: # Has no packet operations
+        assert transcript.count('jit_var_gather_packet') != 0
+        assert transcript.count('jit_var_scatter_packet') != 0
 
 
 @pytest.mark.parametrize('mode', [dr.ReduceMode.Local, dr.ReduceMode.Expand,

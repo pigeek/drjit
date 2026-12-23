@@ -110,6 +110,11 @@ NB_MODULE(while_loop_ext, m) {
     bind<JitBackend::Metal>(metal);
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+    nb::module_ webgpu = m.def_submodule("webgpu");
+    bind<JitBackend::WebGPU>(webgpu);
+#endif
+
     m.def("scalar_loop", &simple_loop<uint32_t>);
     m.def("packet_loop", &packet_loop);
 }

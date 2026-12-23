@@ -35,6 +35,11 @@ NB_MODULE(local_ext, m) {
     bind<dr::MetalArray<float>>(metal);
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+    nb::module_ webgpu = m.def_submodule("webgpu");
+    bind<dr::WebGPUArray<float>>(webgpu);
+#endif
+
     nb::module_ scalar = m.def_submodule("scalar");
     bind<float>(scalar);
 }

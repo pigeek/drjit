@@ -338,7 +338,10 @@ def test06_invalid_implicit_dependence(t):
     with pytest.raises(RuntimeError) as e:
         dr.switch(idx, [f, g], a, i)
 
-    assert "You performed a differentiable operation that mixes symbolic" in str(e.value.__cause__)
+    if dr.backend_v(t) == dr.JitBackend.WebGPU: # Already refuses the output of f()
+        assert "returned a non-symbolic array" in str(e.value)
+    else:
+        assert "You performed a differentiable operation that mixes symbolic" in str(e.value.__cause__)
 
 
 @pytest.test_arrays('float,shape=(*),jit,is_diff')
@@ -362,7 +365,10 @@ def test06_invalid_implicit_dependence_symbolic_call(t):
         with pytest.raises(RuntimeError) as e:
             dr.switch(idx, [f, g], a, i)
 
-    assert "You performed a differentiable operation that mixes symbolic" in str(e.value.__cause__)
+    if dr.backend_v(t) == dr.JitBackend.WebGPU: # Already refuses the output of f()
+        assert "returned a non-symbolic array" in str(e.value)
+    else:
+        assert "You performed a differentiable operation that mixes symbolic" in str(e.value.__cause__)
 
 
 @pytest.test_arrays('float,shape=(*),jit')

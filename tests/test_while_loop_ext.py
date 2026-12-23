@@ -11,6 +11,8 @@ def get_pkg(t):
         return m.cuda
     elif backend == dr.JitBackend.Metal:
         return m.metal
+    elif backend == dr.JitBackend.WebGPU:
+        return m.webgpu
 
 
 @pytest.test_arrays('uint32,is_diff,shape=(*)')

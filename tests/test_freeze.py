@@ -711,6 +711,8 @@ def get_pkg(t):
         return m.cuda
     elif backend == dr.JitBackend.Metal:
         return getattr(m, "metal", None)
+    elif backend == dr.JitBackend.WebGPU:
+        return m.webgpu
 
 
 @pytest.mark.parametrize("symbolic", [True])

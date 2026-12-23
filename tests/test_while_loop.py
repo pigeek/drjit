@@ -181,13 +181,13 @@ def test11_dependency_structure(t, optimize, drjit_verbose, capsys):
         for i in range(2):
             assert a.x + 1 == 1236
             s = capsys.readouterr().out
-            assert ('i32 1234' in s or '0x4d2' in s)
-            assert not ('i32 5678' in s or '0x162e' in s)
+            assert ('i32 1234' in s or '0x4d2' in s or '1234u' in s)
+            assert not ('i32 5678' in s or '0x162e' in s or '5678u' in s)
 
             assert a.y + 1 == 5680
             s = capsys.readouterr().out
-            assert not ('i32 1234' in s or '0x4d2' in s)
-            assert ('i32 5678' in s or '0x162e' in s)
+            assert not ('i32 1234' in s or '0x4d2' in s or '1234u' in s)
+            assert ('i32 5678' in s or '0x162e' in s or '5678u' in s)
 
 
 @pytest.mark.parametrize('optimize', [True, False])

@@ -186,6 +186,11 @@ NB_MODULE(custom_type_ext, m) {
     bind<JitBackend::Metal>(metal);
 #endif
 
+#if defined(DRJIT_ENABLE_WEBGPU)
+    nb::module_ webgpu = m.def_submodule("webgpu");
+    bind<JitBackend::WebGPU>(webgpu);
+#endif
+
     // Tests: DRJIT_STRUCT, traversal mechanism, array/struct stringification
     m.def("struct_to_string", []{
         using Float = dr::Packet<float, 4>;

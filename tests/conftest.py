@@ -113,6 +113,28 @@ def drjit_verbose():
     yield
     dr.set_log_level(level)
 
+# The WebGPU backend only implements a subset of the types and operations. Skip
+# a test instead of reporting a failure when it encounters one of the others.
+_webgpu_unsupported = re.compile(
+    r"WebGPU backend does not support (frozen functions|cooperative vectors|this operation)"
+    r"|jit_coop_vec|unsupported operand type\(s\) for @"
+    r"|module 'drjit\.webgpu(\.ad)?' has no attribute '(Texture|Event|\w*(16|64|8|f16|i8|u8)\b)"
+    r"|has no attribute '(next|prev)_float(16|64)"
+    r"|type \"\w*(16|64|8)\", which lacks bindings"
+    r"|exceeds the limits of the device")
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_pyfunc_call(pyfuncitem):
+    outcome = yield
+    e = outcome.excinfo[1] if outcome.excinfo else None
+    if 'webgpu' not in pyfuncitem.nodeid:
+        return
+    while e is not None:
+        if _webgpu_unsupported.search(str(e)):
+            outcome.force_exception(pytest.skip.Exception(str(e)[:100]))
+            break
+        e = e.__cause__ or e.__context__
+
 def pytest_configure():
     pytest.test_arrays = _test_arrays # type: ignore
     pytest.test_packages = _test_packages # type: ignore

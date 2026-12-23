@@ -64,4 +64,9 @@ NB_MODULE(py_cpp_consistency_ext, m) {
     nb::module_ metal = m.def_submodule("metal");
     bind<JitBackend::Metal>(metal);
 #endif
+
+#if defined(DRJIT_ENABLE_WEBGPU)
+    nb::module_ webgpu = m.def_submodule("webgpu");
+    bind<JitBackend::WebGPU>(webgpu);
+#endif
 }

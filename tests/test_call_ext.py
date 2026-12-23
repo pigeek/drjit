@@ -13,6 +13,8 @@ def get_pkg(t):
         return m.cuda
     elif backend == dr.JitBackend.Metal:
         return m.metal
+    elif backend == dr.JitBackend.WebGPU:
+        return m.webgpu
 
 def cleanup(s):
     """Remove memory addresses and backend names from a string """
@@ -20,6 +22,7 @@ def cleanup(s):
     s = re.sub(r'\.llvm\.',r'.', s)
     s = re.sub(r'\.cuda\.',r'.', s)
     s = re.sub(r'\.metal\.',r'.', s)
+    s = re.sub(r'\.webgpu\.',r'.', s)
     return s
 
 @pytest.fixture(autouse=True)
@@ -501,6 +504,8 @@ def test14_array_call_self(t, symbolic, drjit_verbose, capsys):
             assert transcript.count('%self') > 0
         elif dr.backend_v(t) == dr.JitBackend.Metal:
             assert transcript.count('= self;') > 0
+        elif dr.backend_v(t) == dr.JitBackend.WebGPU:
+            pass # Calls are inlined, where the instance is a constant
         else:
             assert transcript.count(', self;') > 0
     else:
