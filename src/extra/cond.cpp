@@ -31,7 +31,7 @@ static void ad_cond_evaluated(JitBackend backend, const char *label,
             "ad_cond_evaluated(\"%s\"): executing conditional expression.",
             label);
 
-    tsl::robin_map<uint32_t, size_t> arg_map;
+    tsl::robin_map<uint32_t, uint64_t> arg_map;
     index64_vector args_t, args_f;
     size_t cond_size = jit_var_size((uint32_t) cond_t);
 

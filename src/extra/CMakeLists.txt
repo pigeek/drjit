@@ -1,6 +1,13 @@
+if (EMSCRIPTEN)
+  # WebAssembly programs are linked statically
+  set(DRJIT_EXTRA_LIBRARY_TYPE STATIC)
+else()
+  set(DRJIT_EXTRA_LIBRARY_TYPE SHARED)
+endif()
+
 add_library(
   drjit-extra
-  SHARED
+  ${DRJIT_EXTRA_LIBRARY_TYPE}
 
   common.h
   math.cpp

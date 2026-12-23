@@ -424,7 +424,7 @@ struct ADVariable {
 };
 
 /// Represents the global state of the AD system
-struct State {
+struct ADState {
     /// Lock protecting the state data structure
     Lock lock;
 
@@ -444,13 +444,13 @@ struct State {
     /// Are memory leak warnings enabled?
     bool leak_warnings = true;
 
-    State() {
+    ADState() {
         lock_init(lock);
         variables.resize(1);
         edges.resize(1);
     }
 
-    ~State() {
+    ~ADState() {
         size_t vars_used  = variables.size() - unused_variables.size() - 1,
                edges_used = edges.size() - unused_edges.size() - 1;
 
@@ -654,7 +654,7 @@ struct LocalState {
     }
 };
 
-static State state;
+static ADState state;
 static thread_local LocalState local_state;
 
 #if defined(DRJIT_SANITIZE_INTENSE)
@@ -5253,7 +5253,7 @@ static bool DRJIT_NOINLINE ad_decref_custom_op_output(ADVariable *v) {
     if (!edge->special)
         return false;
 
-    size_t counter = v->counter;
+    uint64_t counter = v->counter;
 
     ((CustomOp *) edge->special.get())->release_one_output();
 
